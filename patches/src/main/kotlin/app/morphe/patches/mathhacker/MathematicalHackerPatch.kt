@@ -8,12 +8,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 val mainActivityName = mutableListOf<String>()
 
-// PARCHE SECUNDARIO (Oculto de la interfaz con use = false)
+// Parche para leer el manifiesto
 val manifestReaderPatch = resourcePatch(
     name = "Read Manifest",
     description = "Extrae la actividad principal del manifiesto",
-    default = false,
-    use = false // <--- ESTO HACE QUE NO SALGA EN MORPHE
+    default = false
 ) {
     execute {
         try {
@@ -33,7 +32,7 @@ val manifestReaderPatch = resourcePatch(
     }
 }
 
-// PARCHE PRINCIPAL (El único que verás en Morphe)
+// Parche principal a prueba de ofuscación
 val mathematicalHackerPatch = bytecodePatch(
     name = "Math Hacker Popup Universal",
     description = "Inyecta un popup con múltiples métodos de búsqueda.",
@@ -65,22 +64,33 @@ val mathematicalHackerPatch = bytecodePatch(
             } catch (e: Exception) {}
         }
 
-        // 2. Buscadores agresivos (Inmunes a la ofuscación como en InShot)
+        // 2. Buscadores agresivos usando Triple (Fingerprint, Registro, Método a llamar)
         if (!injected) {
             val aggressiveFallbacks = listOf(
-                // Busca attachBaseContext en cualquier Application
-                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "attachBaseContext", parameters = listOf("Landroid/content/Context;")) to "p1",
-                // Busca onCreate() de Application
-                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate") to "p0",
-                // Busca cualquier onCreate(Bundle) de cualquier Activity
-                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;")) to "p0"
+                // attachBaseContext en cualquier Application -> llamar a init
+                Triple(
+                    Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "attachBaseContext", parameters = listOf("Landroid/content/Context;")), 
+                    "p1", 
+                    "init"
+                ),
+                // onCreate() de Application -> llamar a init
+                Triple(
+                    Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate"), 
+                    "p0", 
+                    "init"
+                ),
+                // onCreate(Bundle) de cualquier Activity -> llamar a showPopup
+                Triple(
+                    Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;")), 
+                    "p0", 
+                    "showPopup"
+                )
             )
 
-            for ((fp, reg) in aggressiveFallbacks) {
+            for ((fp, reg, methodToCall) in aggressiveFallbacks) {
                 try {
                     val match = fp.matchOrNull()
                     if (match != null) {
-                        val methodToCall = if (fp.name == "onCreate" && (fp.parameters == null || fp.parameters.isEmpty())) "init" else "showPopup"
                         match.method.addInstructions(0, "invoke-static { $reg }, Lapp/morphe/extension/mathhacker/MathHackerPopup;->$methodToCall(Landroid/content/Context;)V")
                         injected = true
                         break
