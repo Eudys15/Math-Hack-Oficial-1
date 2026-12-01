@@ -68,7 +68,6 @@ public class MathHackerPopup {
                         currentActivity = new WeakReference<>(activity);
                         if (!popupMostrado) {
                             popupMostrado = true;
-                            // RETRASO DE 1.5 SEGUNDOS: Evita crasheos mientras la app está cargando
                             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                                 @Override
                                 public void run() {
@@ -79,7 +78,6 @@ public class MathHackerPopup {
                     }
                 });
             } else {
-                // Si se inyectó directamente en una Activity
                 if (!popupMostrado) {
                     popupMostrado = true;
                     new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
