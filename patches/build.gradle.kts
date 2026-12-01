@@ -16,10 +16,9 @@ patches {
     // TODO: Update this section with your project details.
     about {
         name = "Mathematical Hacker"
-        icon = "icon.png"
         description = "Patches for apps I like"
         source = "https://github.com/Eudys15/Math-Hack-Oficial-1.git"
-        author = "Awesome dev"
+        author = "Eudys"
         contact = "na"
         website = "na"
         license = "GPLv3"
