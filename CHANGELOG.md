@@ -1,3 +1,14 @@
+## [1.4.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.3.0...v1.4.0) (2026-12-01)
+
+### ✨ New Features
+
+* Lee el AndroidManifest para inyectar en la MainActivity real (Universal total) ([03e62d7](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/03e62d76e42adededbf0075c35406c05c61538bf))
+
+### 🐛 Bug Fixes
+
+* Añade default = false al resourcePatch Read Manifest ([27ff486](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/27ff48609b139aa309352aa23bc75168c206c15d))
+* Corrige acceso a AndroidManifest y errores de compilación en Kotlin ([c38cba5](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/c38cba52e9744701e7ec7f8713eaa3a411abb95c))
+
 ## [1.3.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.2.0...v1.3.0) (2026-12-01)
 
 ### ✨ New Features
