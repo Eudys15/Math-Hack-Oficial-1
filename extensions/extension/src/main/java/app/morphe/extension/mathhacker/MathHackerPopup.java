@@ -8,11 +8,16 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import java.lang.ref.WeakReference;
 
 public class MathHackerPopup {
     private static boolean popupMostrado = false;
+    private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
 
     private static final String HTML_POPUP =
         "<!DOCTYPE html>\n" +
@@ -51,52 +56,85 @@ public class MathHackerPopup {
             if (context instanceof Application) {
                 Application app = (Application) context;
                 app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-                    @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
+                    @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+                        currentActivity = new WeakReference<>(activity);
+                    }
                     @Override public void onActivityStarted(Activity activity) {}
                     @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
                     @Override public void onActivityPaused(Activity activity) {}
                     @Override public void onActivityStopped(Activity activity) {}
                     @Override public void onActivityDestroyed(Activity activity) {}
                     @Override public void onActivityResumed(Activity activity) {
+                        currentActivity = new WeakReference<>(activity);
                         if (!popupMostrado) {
                             popupMostrado = true;
-                            showPopup(activity);
+                            // RETRASO DE 1.5 SEGUNDOS: Evita crasheos mientras la app está cargando
+                            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    showPopup(activity);
+                                }
+                            }, 1500);
                         }
                     }
                 });
             } else {
-                showPopup(context);
+                // Si se inyectó directamente en una Activity
+                if (!popupMostrado) {
+                    popupMostrado = true;
+                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            showPopup(context);
+                        }
+                    }, 1500);
+                }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (Throwable t) {
+            Log.e("MathHackerMod", "Error en init: " + t.getMessage());
         }
     }
 
     public static void showPopup(final Context context) {
-        try {
-            if (context == null) return;
-            SharedPreferences prefs = context.getSharedPreferences("math_hacker_prefs", Context.MODE_PRIVATE);
-            if (!prefs.getBoolean("show_popup", true)) return;
+        if (context == null) return;
 
-            WebView webView = new WebView(context);
-            webView.getSettings().setJavaScriptEnabled(true);
-            webView.setBackgroundColor(Color.TRANSPARENT);
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    SharedPreferences prefs = context.getSharedPreferences("math_hacker_prefs", Context.MODE_PRIVATE);
+                    if (!prefs.getBoolean("show_popup", true)) return;
 
-            AlertDialog.Builder builder = new AlertDialog.Builder(context);
-            builder.setView(webView);
-            final AlertDialog dialog = builder.create();
-            
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                    Activity activity = null;
+                    if (context instanceof Activity) {
+                        activity = (Activity) context;
+                    } else if (currentActivity.get() != null) {
+                        activity = currentActivity.get();
+                    }
+
+                    if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+
+                    WebView webView = new WebView(activity);
+                    webView.getSettings().setJavaScriptEnabled(true);
+                    webView.setBackgroundColor(Color.TRANSPARENT);
+
+                    AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+                    builder.setView(webView);
+                    final AlertDialog dialog = builder.create();
+                    
+                    if (dialog.getWindow() != null) {
+                        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                    }
+
+                    webView.addJavascriptInterface(new WebAppInterface(activity, dialog), "Android");
+                    webView.loadDataWithBaseURL(null, HTML_POPUP, "text/html", "UTF-8", null);
+
+                    dialog.show();
+                } catch (Throwable t) {
+                    Log.e("MathHackerMod", "Error mostrando popup: " + t.getMessage());
+                }
             }
-
-            webView.addJavascriptInterface(new WebAppInterface(context, dialog), "Android");
-            webView.loadDataWithBaseURL(null, HTML_POPUP, "text/html", "UTF-8", null);
-
-            dialog.show();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        });
     }
 
     public static class WebAppInterface {
