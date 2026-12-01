@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.1.0...v1.2.0) (2026-12-01)
+
+### ✨ New Features
+
+* Optimiza diseno del popup y aplica icono PNG 512x512 ([b77cd28](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/b77cd28dfc0b757b81ad06602b3a04e36cc23e60))
+
 ## [1.1.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 ### ✨ New Features
