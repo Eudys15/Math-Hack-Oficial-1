@@ -1,3 +1,14 @@
+## [1.5.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.4.0...v1.5.0) (2026-12-01)
+
+### ✨ New Features
+
+* Buscadores agresivos inmunes a ofuscacion para apps como InShot ([bc9df60](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/bc9df602d6c4536ece3c726596c8fcb1d74b7bdd))
+* Parche final a prueba de ofuscacion y visualizacion limpia ([49a11f7](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/49a11f70375bb9cae7e889765a1c1a4bb9f7b16c))
+
+### 🐛 Bug Fixes
+
+* Corrige errores de compilacion de Kotlin (Triple y use=false) ([aac25aa](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/aac25aa883eb8f6bb534fdcf20bc14c0e7817f29))
+
 ## [1.4.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.3.0...v1.4.0) (2026-12-01)
 
 ### ✨ New Features
