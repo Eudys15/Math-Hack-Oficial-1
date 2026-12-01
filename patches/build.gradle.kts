@@ -15,9 +15,10 @@ group = "app.template"
 patches {
     // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
+        name = "Mathematical Hacker"
+        icon = "icon.png"
         description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
+        source = "https://github.com/Eudys15/Math-Hack-Oficial-1.git"
         author = "Awesome dev"
         contact = "na"
         website = "na"
