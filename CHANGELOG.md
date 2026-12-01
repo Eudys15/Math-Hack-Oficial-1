@@ -1,3 +1,9 @@
+## [1.7.1](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.7.0...v1.7.1) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Popup usando WindowManager para evitar bloqueos en Jetpack Compose ([7452667](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/74526675f59d0a6790b2a9579d8e7b49c7f4572b))
+
 ## [1.7.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.6.1...v1.7.0) (2026-12-01)
 
 ### ✨ New Features
