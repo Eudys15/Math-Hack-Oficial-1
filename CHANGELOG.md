@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.6.1...v1.7.0) (2026-12-01)
+
+### ✨ New Features
+
+* Solucion definitiva usando Overlay Layout y delay de 3s ([582e800](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/582e8008d8eb880c003a38f5272a09f380675f0f))
+
 ## [1.6.1](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.6.0...v1.6.1) (2026-12-01)
 
 ### 🐛 Bug Fixes

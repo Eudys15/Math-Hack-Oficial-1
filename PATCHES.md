@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.1** (`main`) · **2 patches** across **0 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.0** (`main`) · **2 patches** across **0 apps** · back to [README](README.md)
 
 ---
 
@@ -9,4 +9,4 @@
 | Patch | Details |
 |---|---|
 | **Math Hacker Popup Universal** | Inyecta un popup con múltiples métodos de búsqueda. |
-| **Read Manifest** | Extrae la actividad principal del manifiesto |
+| **Read Manifest** | Extrae la actividad principal |
