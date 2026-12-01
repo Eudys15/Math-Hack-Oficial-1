@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T19:01:32",
-  "description": "## [1.7.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.6.1...v1.7.0) (2026-12-01)\n\n### ✨ New Features\n\n* Solucion definitiva usando Overlay Layout y delay de 3s ([582e800](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/582e8008d8eb880c003a38f5272a09f380675f0f))",
-  "download_url": "https://github.com/Eudys15/Math-Hack-Oficial-1/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2026-12-01T19:12:02",
+  "description": "## [1.7.1](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.7.0...v1.7.1) (2026-12-01)\n\n### 🐛 Bug Fixes\n\n* Popup usando WindowManager para evitar bloqueos en Jetpack Compose ([7452667](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/74526675f59d0a6790b2a9579d8e7b49c7f4572b))",
+  "download_url": "https://github.com/Eudys15/Math-Hack-Oficial-1/releases/download/v1.7.1/patches-1.7.1.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.7.1"
 }
