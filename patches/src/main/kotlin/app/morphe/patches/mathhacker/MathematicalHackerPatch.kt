@@ -4,11 +4,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import com.android.tools.smali.dexlib2.AccessFlags
 
 val mainActivityName = mutableListOf<String>()
 
-// Parche para leer el manifiesto
 val manifestReaderPatch = resourcePatch(
     name = "Read Manifest",
     description = "Extrae la actividad principal del manifiesto",
@@ -18,7 +16,7 @@ val manifestReaderPatch = resourcePatch(
         try {
             val manifestFile = get("AndroidManifest.xml")
             val content = manifestFile.readText()
-            val regex = """<activity[^>]*android:name="([^"]+)"[^>]*>.*?<intent-filter>.*?<action android:name="android.intent.action.MAIN".*?<category android:name="android.intent.category.LAUNCHER".*?</intent-filter>""".toRegex(RegexOption.DOT_MATCHES_ALL)
+            val regex = """android:name="([^"]+)"[^>]*>.*?<intent-filter>.*?<action android:name="android.intent.action.MAIN".*?<category android:name="android.intent.category.LAUNCHER".*?</intent-filter>""".toRegex(RegexOption.DOT_MATCHES_ALL)
             val match = regex.find(content)
             if (match != null) {
                 var activityName = match.groupValues[1]
@@ -32,7 +30,6 @@ val manifestReaderPatch = resourcePatch(
     }
 }
 
-// Parche principal a prueba de ofuscación
 val mathematicalHackerPatch = bytecodePatch(
     name = "Math Hacker Popup Universal",
     description = "Inyecta un popup con múltiples métodos de búsqueda.",
@@ -51,7 +48,6 @@ val mathematicalHackerPatch = bytecodePatch(
             try {
                 val fp = Fingerprint(
                     returnType = "V",
-                    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED),
                     name = "onCreate",
                     parameters = listOf("Landroid/os/Bundle;"),
                     definingClass = smaliName
@@ -64,27 +60,13 @@ val mathematicalHackerPatch = bytecodePatch(
             } catch (e: Exception) {}
         }
 
-        // 2. Buscadores agresivos usando Triple (Fingerprint, Registro, Método a llamar)
+        // 2. Buscadores agresivos SIN restricciones de acceso (public/private/protected)
         if (!injected) {
             val aggressiveFallbacks = listOf(
-                // attachBaseContext en cualquier Application -> llamar a init
-                Triple(
-                    Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "attachBaseContext", parameters = listOf("Landroid/content/Context;")), 
-                    "p1", 
-                    "init"
-                ),
-                // onCreate() de Application -> llamar a init
-                Triple(
-                    Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate"), 
-                    "p0", 
-                    "init"
-                ),
-                // onCreate(Bundle) de cualquier Activity -> llamar a showPopup
-                Triple(
-                    Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;")), 
-                    "p0", 
-                    "showPopup"
-                )
+                Triple(Fingerprint(returnType = "V", name = "attachBaseContext", parameters = listOf("Landroid/content/Context;")), "p1", "init"),
+                Triple(Fingerprint(returnType = "V", name = "onCreate"), "p0", "init"),
+                Triple(Fingerprint(returnType = "V", name = "onCreate", parameters = listOf("Landroid/os/Bundle;")), "p0", "showPopup"),
+                Triple(Fingerprint(returnType = "V", name = "onPostCreate", parameters = listOf("Landroid/os/Bundle;")), "p0", "showPopup")
             )
 
             for ((fp, reg, methodToCall) in aggressiveFallbacks) {
@@ -100,7 +82,7 @@ val mathematicalHackerPatch = bytecodePatch(
         }
 
         if (!injected) {
-            throw Exception("No se encontró ningún punto de inyección compatible.")
+            throw Exception("No se encontró ningún punto de inyección. InShot podría usar un motor nativo (Flutter/React Native/Unity) inaccesible.")
         }
     }
 }
