@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { margin: 0; background-color: #050914; background-image: linear-gradient(rgba(57, 255, 20, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(57, 255, 20, 0.1) 1px, transparent 1px); background-size: 20px 20px; font-family: 'Courier New', monospace; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .container { text-align: center; padding: 20px; background: rgba(0,0,0,0.8); border: 2px solid #39ff14; border-radius: 10px; box-shadow: 0 0 20px #39ff14; }
+        .title { font-family: 'Impact', sans-serif; font-size: 3em; color: #39ff14; margin: 0; text-shadow: 0 0 10px #39ff14; }
+        .subtitle { color: #00ffff; text-shadow: 0 0 8px #00ffff; font-weight: bold; margin: 10px 0; }
+        .formula { font-size: 2.5em; color: #39ff14; text-shadow: 0 0 10px #39ff14; margin: 15px 0; }
+        button { padding: 10px; font-weight: bold; border: none; border-radius: 5px; cursor: pointer; text-transform: uppercase; width: 100%; margin-top: 10px; }
+        .btn1 { background: #39ff14; color: #000; }
+        .btn2 { background: transparent; color: #00ffff; border: 2px solid #00ffff; }
+    </style>
+</head>
+<body>
+    <div class="container" id="popup">
+        <h1 class="title">MATH HACKER</h1>
+        <div class="subtitle">Más Mods vienen en camino</div>
+        <div class="formula">T=2ⁿ/R</div>
+        <button class="btn1" onclick="noAgain()">No volver a mostrar</button>
+        <button class="btn2" onclick="noNow()">No mostrar</button>
+    </div>
+    <script>
+        if (localStorage.getItem("ocultarMathHacker") === "true") document.getElementById("popup").style.display = "none";
+        function noAgain() { localStorage.setItem("ocultarMathHacker", "true"); document.getElementById("popup").style.display = "none"; }
+        function noNow() { document.getElementById("popup").style.display = "none"; }
+    </script>
+</body>
+</html>
