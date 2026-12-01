@@ -7,7 +7,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 val mathematicalHackerPatch = bytecodePatch(
     name = "Math Hacker Popup Universal",
-    description = "Inyecta un popup con múltiples métodos de búsqueda."
+    description = "Inyecta un popup con múltiples métodos de búsqueda.",
+    default = false // <-- Línea añadida para que sea un parche universal válido
 ) {
     extendWith("extensions/extension.mpe")
     execute {
