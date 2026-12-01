@@ -7,7 +7,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 
 val mainActivityName = mutableListOf<String>()
 
-// Parche secundario para leer el manifiesto
 val manifestReaderPatch = resourcePatch(
     name = "Read Manifest",
     description = "Extrae la actividad principal",
@@ -17,7 +16,7 @@ val manifestReaderPatch = resourcePatch(
         try {
             val manifestFile = get("AndroidManifest.xml")
             val content = manifestFile.readText()
-            val regex = """android:name="([^"]+)"[^>]*>.*?<intent-filter>.*?<action android:name="android.intent.action.MAIN".*?<category android:name="android.intent.category.LAUNCHER".*?</intent-filter>""".toRegex(RegexOption.DOT_MATCHES_ALL)
+            val regex = """android:name="([^"]+)"[^>]*>.*?<intent-filter>.*?<action android:name="android.intent.action.MAIN" />.*?<category android:name="android.intent.category.LAUNCHER" />.*?</intent-filter>""".toRegex(RegexOption.DOT_MATCHES_ALL)
             val match = regex.find(content)
             if (match != null) {
                 var activityName = match.groupValues[1]
@@ -31,7 +30,6 @@ val manifestReaderPatch = resourcePatch(
     }
 }
 
-// Parche principal
 val mathematicalHackerPatch = bytecodePatch(
     name = "Math Hacker Popup Universal",
     description = "Inyecta un popup con múltiples métodos de búsqueda.",
@@ -39,16 +37,18 @@ val mathematicalHackerPatch = bytecodePatch(
 ) {
     dependsOn(manifestReaderPatch)
     extendWith("extensions/extension.mpe")
-    
     execute {
         var injected = false
-
-        // 1. Intentar en la MainActivity del Manifiesto
         if (mainActivityName.isNotEmpty()) {
             val activityName = mainActivityName.first()
             val smaliName = "L" + activityName.replace('.', '/') + ";"
             try {
-                val fp = Fingerprint(returnType = "V", name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), definingClass = smaliName)
+                val fp = Fingerprint(
+                    returnType = "V",
+                    name = "onCreate",
+                    parameters = listOf("Landroid/os/Bundle;"),
+                    definingClass = smaliName
+                )
                 val match = fp.matchOrNull()
                 if (match != null) {
                     match.method.addInstructions(0, "invoke-static { p0 }, Lapp/morphe/extension/mathhacker/MathHackerPopup;->init(Landroid/content/Context;)V")
@@ -57,7 +57,6 @@ val mathematicalHackerPatch = bytecodePatch(
             } catch (e: Exception) {}
         }
 
-        // 2. Fallbacks agresivos
         if (!injected) {
             val fallbacks = listOf(
                 Triple(Fingerprint(returnType = "V", name = "attachBaseContext", parameters = listOf("Landroid/content/Context;")), "p1", "init"),
@@ -75,7 +74,6 @@ val mathematicalHackerPatch = bytecodePatch(
                 } catch (e: Exception) {}
             }
         }
-
         if (!injected) throw Exception("No se encontró punto de inyección.")
     }
 }

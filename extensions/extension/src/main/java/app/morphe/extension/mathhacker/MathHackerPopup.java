@@ -5,11 +5,14 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.PixelFormat;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -18,38 +21,9 @@ import java.lang.ref.WeakReference;
 public class MathHackerPopup {
     private static boolean popupMostrado = false;
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
-
-    private static final String HTML_POPUP =
-        "<!DOCTYPE html>\n" +
-        "<html lang=\"es\">\n" +
-        "<head>\n" +
-        "<meta charset=\"UTF-8\">\n" +
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\">\n" +
-        "<style>\n" +
-        "body { margin: 0; padding: 0; background-color: rgba(0,0,0,0.8); font-family: monospace, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }\n" +
-        ".content { background-color: #050a10; border: 2px solid #39FF14; border-radius: 10px; padding: 20px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 0 15px rgba(57, 255, 20, 0.5); }\n" +
-        "h1 { font-family: monospace; font-weight: bold; font-size: 2.5rem; margin: 0; color: #39FF14; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 0 5px #39FF14, 0 0 10px #39FF14; line-height: 1.1; }\n" +
-        "h2 { font-family: sans-serif; font-weight: bold; font-size: 1.2rem; color: #00FFFF; margin: 10px 0 20px 0; text-shadow: 0 0 5px #00FFFF; }\n" +
-        ".equation { font-family: monospace; font-weight: bold; font-size: 2rem; color: #39FF14; margin-bottom: 25px; text-shadow: 0 0 5px #39FF14; }\n" +
-        ".buttons { display: flex; flex-direction: row; justify-content: space-between; gap: 10px; width: 100%; }\n" +
-        "button { background: rgba(5, 10, 16, 1); border: 2px solid #39FF14; color: #39FF14; padding: 12px 5px; font-size: 0.9rem; font-family: monospace; font-weight: bold; cursor: pointer; text-transform: uppercase; border-radius: 5px; flex: 1; transition: all 0.2s ease; box-shadow: 0 0 5px rgba(57, 255, 20, 0.2); }\n" +
-        "button:active { background: #39FF14; color: #050a10; box-shadow: 0 0 15px #39FF14; }\n" +
-        "button.secondary { border-color: #00FFFF; color: #00FFFF; box-shadow: 0 0 5px rgba(0, 255, 255, 0.2); }\n" +
-        "button.secondary:active { background: #00FFFF; color: #050a10; box-shadow: 0 0 15px #00FFFF; }\n" +
-        "</style>\n" +
-        "</head>\n" +
-        "<body>\n" +
-        "<div class=\"content\">\n" +
-        "<h1>MATH HACKER</h1>\n" +
-        "<h2>Más Mods en camino</h2>\n" +
-        "<div class=\"equation\">T=2<sup>n</sup>/R</div>\n" +
-        "<div class=\"buttons\">\n" +
-        "<button onclick=\"Android.ocultar()\">Ocultar</button>\n" +
-        "<button class=\"secondary\" onclick=\"Android.noMostrar()\">No mostrar</button>\n" +
-        "</div>\n" +
-        "</div>\n" +
-        "</body>\n" +
-        "</html>";
+    private static View currentOverlay = null;
+    
+    private static final String HTML_POPUP = "<html><head><meta name='viewport' content='width=device-width, initial-scale=1.0'><style>body{margin:0;padding:0;display:flex;justify-content:center;align-items:center;height:100vh;background:rgba(0,0,0,0.7);font-family:Arial,sans-serif;} .card{background:#1e1e2f;color:#fff;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.5);max-width:320px;width:90%;} h1{color:#00ffcc;margin-top:0;} .btn{display:block;width:100%;padding:12px;margin-top:12px;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;} .btn-primary{background:#00ffcc;color:#000;} .btn-secondary{background:#444;color:#fff;}</style></head><body><div class='card'><h1>MATH HACKER</h1><p>Más Mods en camino</p><p style='font-size:12px;color:#aaa;'>T=2^{n}/R</p><button class='btn btn-primary' onclick='Android.ocultar()'>Ocultar</button><button class='btn btn-secondary' onclick='Android.noMostrar()'>No mostrar</button></div></body></html>";
 
     public static void init(final Context context) {
         try {
@@ -66,24 +40,17 @@ public class MathHackerPopup {
                         currentActivity = new WeakReference<>(activity);
                         if (!popupMostrado) {
                             popupMostrado = true;
-                            // Esperamos 3 segundos a que la app cargue completamente
                             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                                @Override
-                                public void run() {
-                                    showPopup(activity);
-                                }
-                            }, 3000);
+                                @Override public void run() { showPopup(activity); }
+                            }, 5000);
                         }
                     }
                 });
             } else if (!popupMostrado) {
                 popupMostrado = true;
                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        showPopup(context);
-                    }
-                }, 3000);
+                    @Override public void run() { showPopup(context); }
+                }, 5000);
             }
         } catch (Throwable t) {
             Log.e("MathHackerMod", "Error en init: " + t.getMessage());
@@ -92,21 +59,18 @@ public class MathHackerPopup {
 
     public static void showPopup(final Context context) {
         if (context == null) return;
-
         Activity activity = (context instanceof Activity) ? (Activity) context : currentActivity.get();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-
+        
         final Activity finalActivity = activity;
-
         finalActivity.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
+            @Override public void run() {
                 try {
                     SharedPreferences prefs = finalActivity.getSharedPreferences("math_hacker_prefs", Context.MODE_PRIVATE);
                     if (!prefs.getBoolean("show_popup", true)) return;
+                    if (currentOverlay != null) return;
 
-                    // En lugar de un AlertDialog, creamos un FrameLayout que cubre toda la pantalla
-                    FrameLayout overlay = new FrameLayout(finalActivity);
+                    final FrameLayout overlay = new FrameLayout(finalActivity);
                     overlay.setLayoutParams(new FrameLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
@@ -120,19 +84,23 @@ public class MathHackerPopup {
                             ViewGroup.LayoutParams.MATCH_PARENT
                     ));
 
-                    // Inyectamos la interfaz de comunicación de los botones
                     WebAppInterface webInterface = new WebAppInterface(finalActivity, overlay);
                     webView.addJavascriptInterface(webInterface, "Android");
                     webView.loadDataWithBaseURL(null, HTML_POPUP, "text/html", "UTF-8", null);
-
                     overlay.addView(webView);
+
+                    WindowManager windowManager = (WindowManager) finalActivity.getSystemService(Context.WINDOW_SERVICE);
+                    WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                            WindowManager.LayoutParams.MATCH_PARENT,
+                            WindowManager.LayoutParams.MATCH_PARENT,
+                            WindowManager.LayoutParams.TYPE_APPLICATION,
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                            PixelFormat.TRANSLUCENT
+                    );
                     
-                    // Lo añadimos directamente a la ventana principal de la app
-                    finalActivity.addContentView(overlay, new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                    ));
-                    
+                    windowManager.addView(overlay, params);
+                    currentOverlay = overlay;
+
                 } catch (Throwable t) {
                     Log.e("MathHackerMod", "Error mostrando popup: " + t.getMessage());
                 }
@@ -143,23 +111,20 @@ public class MathHackerPopup {
     public static class WebAppInterface {
         Context mContext;
         FrameLayout mOverlay;
-
         WebAppInterface(Context c, FrameLayout overlay) {
             mContext = c;
             mOverlay = overlay;
         }
-
-        @JavascriptInterface
-        public void ocultar() {
+        @JavascriptInterface public void ocultar() {
             try {
                 if (mOverlay != null && mOverlay.getParent() != null) {
-                    ((ViewGroup) mOverlay.getParent()).removeView(mOverlay);
+                    WindowManager wm = (WindowManager) mContext.getSystemService(Context.WINDOW_SERVICE);
+                    wm.removeView(mOverlay);
+                    currentOverlay = null;
                 }
             } catch (Exception e) {}
         }
-
-        @JavascriptInterface
-        public void noMostrar() {
+        @JavascriptInterface public void noMostrar() {
             try {
                 mContext.getSharedPreferences("math_hacker_prefs", Context.MODE_PRIVATE)
                         .edit().putBoolean("show_popup", false).apply();
