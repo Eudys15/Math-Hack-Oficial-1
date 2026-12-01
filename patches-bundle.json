@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T15:35:21",
-  "description": "## 1.0.0 (2026-12-01)\n\n### ✨ New Features\n\n* Añade parche Math Hacker y popup ([5fdbf11](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/5fdbf113b1a389b4af4f2737cbf5a8557d2f330d))\n\n### 🐛 Bug Fixes\n\n* Añade default = false al parche universal para cumplir con Morphe Patcher ([ec5fe77](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/ec5fe77b121bd1614128f739e906d1c6d330c968))",
-  "download_url": "https://github.com/Eudys15/Math-Hack-Oficial-1/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-01T16:05:28",
+  "description": "## [1.1.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.0.0...v1.1.0) (2026-12-01)\n\n### ✨ New Features\n\n* Añade icono y corrige enlace del repositorio ([dce6927](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/dce69277f60982e9ef7182ac1fbbe9630ea8bef3))\n\n### 🐛 Bug Fixes\n\n* Cambia el autor a Eudys ([60195f9](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/60195f95ae5d8a40bafde70f6a2f7ce092dfbb01))",
+  "download_url": "https://github.com/Eudys15/Math-Hack-Oficial-1/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
