@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.6.0...v1.6.1) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Espera a que la pantalla este dibujada (DecorView) y reintenta si falla el popup ([c8fa9b4](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/c8fa9b42fba7a3d35e8155d209dd8c6bc71b8508))
+
 ## [1.6.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.5.0...v1.6.0) (2026-12-01)
 
 ### ✨ New Features
