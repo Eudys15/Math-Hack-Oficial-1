@@ -8,12 +8,12 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 val mainActivityName = mutableListOf<String>()
 
-// Parche oculto para leer el manifiesto
+// PARCHE SECUNDARIO (Oculto de la interfaz con use = false)
 val manifestReaderPatch = resourcePatch(
     name = "Read Manifest",
     description = "Extrae la actividad principal del manifiesto",
     default = false,
-    use = false
+    use = false // <--- ESTO HACE QUE NO SALGA EN MORPHE
 ) {
     execute {
         try {
@@ -33,6 +33,7 @@ val manifestReaderPatch = resourcePatch(
     }
 }
 
+// PARCHE PRINCIPAL (El único que verás en Morphe)
 val mathematicalHackerPatch = bytecodePatch(
     name = "Math Hacker Popup Universal",
     description = "Inyecta un popup con múltiples métodos de búsqueda.",
@@ -64,14 +65,14 @@ val mathematicalHackerPatch = bytecodePatch(
             } catch (e: Exception) {}
         }
 
-        // 2. Buscadores agresivos (Inmunes a la ofuscación de clases)
+        // 2. Buscadores agresivos (Inmunes a la ofuscación como en InShot)
         if (!injected) {
             val aggressiveFallbacks = listOf(
                 // Busca attachBaseContext en cualquier Application
                 Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "attachBaseContext", parameters = listOf("Landroid/content/Context;")) to "p1",
                 // Busca onCreate() de Application
                 Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate") to "p0",
-                // Busca cualquier onCreate(Bundle) de cualquier Activity (incluso si la clase tiene nombre raro)
+                // Busca cualquier onCreate(Bundle) de cualquier Activity
                 Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;")) to "p0"
             )
 
@@ -79,7 +80,6 @@ val mathematicalHackerPatch = bytecodePatch(
                 try {
                     val match = fp.matchOrNull()
                     if (match != null) {
-                        // Si es onCreate() de Application, usamos init(). Si es Activity, usamos showPopup()
                         val methodToCall = if (fp.name == "onCreate" && (fp.parameters == null || fp.parameters.isEmpty())) "init" else "showPopup"
                         match.method.addInstructions(0, "invoke-static { $reg }, Lapp/morphe/extension/mathhacker/MathHackerPopup;->$methodToCall(Landroid/content/Context;)V")
                         injected = true
