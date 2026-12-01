@@ -1,27 +1,20 @@
 package app.morphe.patches.mathhacker
 
-import app.morphe.patcher.data.BytecodeContext
-import app.morphe.patcher.data.ResourceContext
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.fingerprint.MethodFingerprint
-import app.morphe.patcher.patch.BytecodePatch
-import app.morphe.patcher.patch.ResourcePatch
-import app.morphe.patcher.patch.Patch
+import app.revanced.patcher.data.BytecodeContext
+import app.revanced.patcher.patch.bytecodePatch
+import app.revanced.patcher.patch.resourcePatch
+import app.revanced.patcher.extensions.InstructionExtensions.addInstructions
+import app.revanced.patcher.extensions.InstructionExtensions.addField
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import java.io.File
 
-// 1. FINGERPRINT: Busca la pantalla que tenga "setContentView" en un método onCreate
-internal val UniversalOnCreateFingerprint = MethodFingerprint(
-    returnType = "V",
-    parameters = listOf("Landroid/os/Bundle;"),
-    strings = listOf("setContentView")
-)
-
-// 2. RESOURCE PATCH: Escribe el HTML directamente en la carpeta assets
-@Patch(
+// 1. RESOURCE PATCH: Inyecta el HTML
+val mathHackerResourcePatch = resourcePatch(
     name = "Math Hacker Resource",
-    description = "Inyecta el HTML en assets"
-)
-object MathHackerResourcePatch : ResourcePatch() {
-    override fun execute(context: ResourceContext) {
+    description = "Inyecta el archivo HTML en la carpeta assets."
+) {
+    execute { context ->
         val htmlContent = """
             <!DOCTYPE html>
             <html lang="es">
@@ -55,68 +48,158 @@ object MathHackerResourcePatch : ResourcePatch() {
             </body>
             </html>
         """.trimIndent()
-        
-        val assetsDir = context["assets"].toFile()
-        assetsDir.mkdirs()
-        java.io.File(assetsDir, "popup.html").writeText(htmlContent)
+
+        val tempFile = File(context.patchResourcesDirectory, "popup.html")
+        tempFile.writeText(htmlContent)
+        context.copyResources(tempFile, "assets/popup.html")
+        tempFile.delete()
     }
 }
 
-// 3. BYTECODE PATCH: Inyecta el WebView en el código
-@Patch(
-    name = "Math Hacker Super Popup",
-    description = "Muestra la ventana emergente al abrir la app.",
-    dependencies = [MathHackerResourcePatch::class]
-)
-object MathHackerPatch : BytecodePatch(
-    setOf(UniversalOnCreateFingerprint)
+// 2. BYTECODE PATCH SUPREMO
+val mathHackerPatch = bytecodePatch(
+    name = "Math Hacker Universal Super Popup",
+    description = "Inyecta el popup buscando directamente en el Manifest para evitar fallos.",
+    dependsOn = setOf(mathHackerResourcePatch)
 ) {
-    override fun execute(context: BytecodeContext) {
-        val result = UniversalOnCreateFingerprint.result ?: return
-        val method = result.mutableMethod
-        val implementation = method.implementation ?: return
+    execute { context ->
+        // --- PASO 1: LEER EL MANIFEST Y ENCONTRAR LA ACTIVIDAD REAL ---
+        val manifest = context.manifest ?: return@execute
+        val packageName = manifest.packageName ?: return@execute
         
-        // Calcular registros extra
-        val newLocals = implementation.registerCount + 7
+        // Buscamos la actividad que tenga el Intent MAIN y LAUNCHER
+        val launcherActivityName = manifest.application?.activities?.firstOrNull { activity ->
+            activity.intentFilters.any { filter ->
+                filter.actions.any { it.name == "android.intent.action.MAIN" } &&
+                filter.categories.any { it.name == "android.intent.category.LAUNCHER" }
+            }
+        }?.name
+
+        if (launcherActivityName == null) {
+            println("Math Hacker Patch: No se encontró actividad Launcher. Abortando.")
+            return@execute
+        }
+
+        // Convertimos el nombre a formato Smali (ej. com.app.MainActivity -> Lcom/app/MainActivity;)
+        val launcherType = "L${launcherActivityName.replace('.', '/')};"
+
+        // Buscamos la clase en el código de la app
+        val targetClass = context.classes.firstOrNull { it.type == launcherType }
+        if (targetClass == null) {
+            println("Math Hacker Patch: La clase Launcher no está en el DEX. Abortando.")
+            return@execute
+        }
+
+        // --- PASO 2: CREAR UNA VARIABLE ESTÁTICA PARA QUE NO SALGA DOS VECES ---
+        val fieldName = "hasShownMathHackerPopup"
+        // Añadimos un campo booleano estático a la clase principal
+        targetClass.addField(
+            AccessFlags.PUBLIC or AccessFlags.STATIC,
+            fieldName,
+            "Z",
+            null
+        )
+
+        // --- PASO 3: ENCONTRAR EL MÉTODO ONCREATE ---
+        val onCreateMethod = targetClass.methods.firstOrNull {
+            it.name == "onCreate" && it.parameterTypes.joinToString("") { p -> p.type } == "Landroid/os/Bundle;"
+        } ?: targetClass.methods.firstOrNull { it.name == "onCreate" }
+
+        if (onCreateMethod == null) {
+            println("Math Hacker Patch: No se encontró onCreate en $launcherType. Abortando.")
+            return@execute
+        }
+
+        val method = context.toMutableMethod(onCreateMethod)
+        val implementation = method.implementation as? MutableMethodImplementation ?: return@execute
+
+        // --- PASO 4: AJUSTAR REGISTROS (Locals) ---
+        val newLocals = implementation.registerCount + 8
         implementation.registerCount = newLocals
 
-        val vStart = newLocals - 7
-        val v0 = "v${vStart}"
-        val v1 = "v${vStart + 1}"
-        val v2 = "v${vStart + 2}"
-        val v3 = "v${vStart + 3}"
+        val v0 = "v${newLocals - 8}"
+        val v1 = "v${newLocals - 7}"
+        val v2 = "v${newLocals - 6}"
+        val v3 = "v${newLocals - 5}"
+        val v4 = "v${newLocals - 4}"
+        val v5 = "v${newLocals - 3}"
 
+        // --- PASO 5: EL SMALI DEFINITIVO (CON ESCUDO DE HILO Y CATCH) ---
         val smali = """
+            # --- INICIO INYECCION MATH HACKER ---
+            
+            # 1. Verificar que p0 sea una Activity
+            instance-of $v4, p0, Landroid/app/Activity;
+            if-eqz $v4, :cond_math_skip
+
+            # 2. Verificar que la Activity no se esté cerrando
+            invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
+            move-result $v4
+            if-nez $v4, :cond_math_skip
+
+            # 3. Verificar si ya mostramos el popup antes (Variable estática)
+            sget-boolean $v4, $launcherType->$fieldName:Z
+            if-eqz $v4, :cond_math_skip
+            
+            # 4. Marcar como mostrado
+            const/4 $v4, 0x1
+            sput-boolean $v4, $launcherType->$fieldName:Z
+
+            # 5. Bloque Try-Catch para que si algo falla, la app NO se cierre
+            :try_start_math
+            # Crear Dialog
             new-instance $v0, Landroid/app/Dialog;
             invoke-direct {$v0, p0}, Landroid/app/Dialog;-><init>(Landroid/content/Context;)V
             
+            # Quitar título
             invoke-virtual {$v0}, Landroid/app/Dialog;->getWindow()Landroid/view/Window;
             move-result-object $v1
             const/4 $v2, 0x1
             invoke-virtual {$v1, $v2}, Landroid/view/Window;->requestFeature(I)V
 
+            # Crear WebView
             new-instance $v1, Landroid/webkit/WebView;
             invoke-direct {$v1, p0}, Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V
             
+            # Configurar WebView (JS y DOM)
             invoke-virtual {$v1}, Landroid/webkit/WebView;->getSettings()Landroid/webkit/WebSettings;
             move-result-object $v3
             const/4 $v2, 0x1
             invoke-virtual {$v3, $v2}, Landroid/webkit/WebSettings;->setJavaScriptEnabled(Z)V
             invoke-virtual {$v3, $v2}, Landroid/webkit/WebSettings;->setDomStorageEnabled(Z)V
 
+            # Cargar HTML
             const-string $v2, "file:///android_asset/popup.html"
             invoke-virtual {$v1, $v2}, Landroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
             
+            # Poner WebView en Dialog
             invoke-virtual {$v0, $v1}, Landroid/app/Dialog;->setContentView(Landroid/view/View;)V
             
+            # Fondo transparente
             invoke-virtual {$v0}, Landroid/app/Dialog;->getWindow()Landroid/view/Window;
             move-result-object $v1
             const/4 $v2, -0x1
             invoke-virtual {$v1, $v2}, Landroid/view/Window;->setBackgroundDrawableResource(I)V
             
+            # Mostrar Dialog
             invoke-virtual {$v0}, Landroid/app/Dialog;->show()V
+            :try_end_math
+            .catch Ljava/lang/Exception; {:try_start_math .. :try_end_math} :catch_math_error
+
+            goto :cond_math_skip
+
+            :catch_math_error
+            # Si falla (ej. falta ventana), ignoramos silenciosamente
+            move-exception $v5
+            # Desmarcar la variable para permitir reintento en otra pantalla
+            const/4 $v4, 0x0
+            sput-boolean $v4, $launcherType->$fieldName:Z
+
+            :cond_math_skip
+            # --- FIN INYECCION MATH HACKER ---
         """.trimIndent()
 
-        method.addInstructions(0, smali)
+        // Inyectar al FINAL del método onCreate (para que la pantalla ya exista)
+        method.addInstructions(implementation.instructions.size - 1, smali)
     }
 }
