@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.5.0...v1.6.0) (2026-12-01)
+
+### ✨ New Features
+
+* Buscadores agresivos sin restricciones de acceso para apps blindadas ([1636867](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/16368679d3abc26f81529be465e14934b571d7bb))
+
 ## [1.5.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.4.0...v1.5.0) (2026-12-01)
 
 ### ✨ New Features
