@@ -1,51 +1,83 @@
 package app.morphe.patches.mathhacker
 
-import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.data.BytecodeContext
+import app.morphe.patcher.data.ResourceContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.annotation.Patch
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
-import com.android.tools.smali.dexlib2.Opcode
-import java.io.File
+import app.morphe.patcher.fingerprint.MethodFingerprint
+import app.morphe.patcher.patch.BytecodePatch
+import app.morphe.patcher.patch.ResourcePatch
+import app.morphe.patcher.patch.Patch
 
-internal object UniversalOnCreateFingerprint : Fingerprint(
-    name = "UniversalOnCreateFingerprint",
+// 1. FINGERPRINT: Busca la pantalla que tenga "setContentView" en un método onCreate
+internal val UniversalOnCreateFingerprint = MethodFingerprint(
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
-    opcodes = listOf(Opcode.INVOKE_VIRTUAL),
     strings = listOf("setContentView")
 )
 
-val mathHackerResourcePatch = rawResourcePatch(
-    name = "Inject Math Hacker Popup HTML",
-    description = "Añade el archivo popup.html a la carpeta assets."
-) {
-    execute { context ->
-        val htmlFile = File(context.patcherConfig.patchResourcesDirectory, "assets/popup.html")
-        if (htmlFile.exists()) {
-            context.copyResources(htmlFile, "assets/popup.html")
-        } else {
-            throw IllegalStateException("CRITICAL ERROR: popup.html no encontrado.")
-        }
+// 2. RESOURCE PATCH: Escribe el HTML directamente en la carpeta assets
+@Patch(
+    name = "Math Hacker Resource",
+    description = "Inyecta el HTML en assets"
+)
+object MathHackerResourcePatch : ResourcePatch() {
+    override fun execute(context: ResourceContext) {
+        val htmlContent = """
+            <!DOCTYPE html>
+            <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <style>
+                    body { margin: 0; background-color: #050914; background-image: linear-gradient(rgba(57, 255, 20, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(57, 255, 20, 0.1) 1px, transparent 1px); background-size: 20px 20px; font-family: 'Courier New', monospace; color: #fff; display: flex; justify-content: center; align-items: center; height: 100vh; }
+                    .container { text-align: center; padding: 20px; background: rgba(0,0,0,0.8); border: 2px solid #39ff14; border-radius: 10px; box-shadow: 0 0 20px #39ff14; }
+                    .title { font-family: 'Impact', sans-serif; font-size: 3em; color: #39ff14; margin: 0; text-shadow: 0 0 10px #39ff14; }
+                    .subtitle { color: #00ffff; text-shadow: 0 0 8px #00ffff; font-weight: bold; margin: 10px 0; }
+                    .formula { font-size: 2.5em; color: #39ff14; text-shadow: 0 0 10px #39ff14; margin: 15px 0; }
+                    button { padding: 10px; font-weight: bold; border: none; border-radius: 5px; cursor: pointer; text-transform: uppercase; width: 100%; margin-top: 10px; }
+                    .btn1 { background: #39ff14; color: #000; }
+                    .btn2 { background: transparent; color: #00ffff; border: 2px solid #00ffff; }
+                </style>
+            </head>
+            <body>
+                <div class="container" id="popup">
+                    <h1 class="title">MATH HACKER</h1>
+                    <div class="subtitle">Más Mods vienen en camino</div>
+                    <div class="formula">T=2ⁿ/R</div>
+                    <button class="btn1" onclick="noAgain()">No volver a mostrar</button>
+                    <button class="btn2" onclick="noNow()">No mostrar</button>
+                </div>
+                <script>
+                    if (localStorage.getItem("ocultarMathHacker") === "true") document.getElementById("popup").style.display = "none";
+                    function noAgain() { localStorage.setItem("ocultarMathHacker", "true"); document.getElementById("popup").style.display = "none"; }
+                    function noNow() { document.getElementById("popup").style.display = "none"; }
+                </script>
+            </body>
+            </html>
+        """.trimIndent()
+        
+        val assetsDir = context["assets"].toFile()
+        assetsDir.mkdirs()
+        java.io.File(assetsDir, "popup.html").writeText(htmlContent)
     }
 }
 
+// 3. BYTECODE PATCH: Inyecta el WebView en el código
 @Patch(
     name = "Math Hacker Super Popup",
-    description = "Inyecta un popup WebView a prueba de balas.",
-    compatiblePackages = []
+    description = "Muestra la ventana emergente al abrir la app.",
+    dependencies = [MathHackerResourcePatch::class]
 )
-val mathHackerPatch = bytecodePatch(
-    name = "Math Hacker Super Popup",
-    description = "Inyecta un popup WebView a prueba de balas.",
-    dependsOn = setOf(mathHackerResourcePatch)
+object MathHackerPatch : BytecodePatch(
+    setOf(UniversalOnCreateFingerprint)
 ) {
-    execute { context ->
-        val mainActivityMethod = UniversalOnCreateFingerprint.result?.mutableMethod ?: return@execute
-
-        val implementation = mainActivityMethod.implementation ?: return@execute
-        val locals = implementation.registerCount
-        val newLocals = locals + 7
+    override fun execute(context: BytecodeContext) {
+        val result = UniversalOnCreateFingerprint.result ?: return
+        val method = result.mutableMethod
+        val implementation = method.implementation ?: return
+        
+        // Calcular registros extra
+        val newLocals = implementation.registerCount + 7
         implementation.registerCount = newLocals
 
         val vStart = newLocals - 7
@@ -54,7 +86,7 @@ val mathHackerPatch = bytecodePatch(
         val v2 = "v${vStart + 2}"
         val v3 = "v${vStart + 3}"
 
-        val popupSmali = """
+        val smali = """
             new-instance $v0, Landroid/app/Dialog;
             invoke-direct {$v0, p0}, Landroid/app/Dialog;-><init>(Landroid/content/Context;)V
             
@@ -85,6 +117,6 @@ val mathHackerPatch = bytecodePatch(
             invoke-virtual {$v0}, Landroid/app/Dialog;->show()V
         """.trimIndent()
 
-        mainActivityMethod.addInstructions(0, popupSmali)
+        method.addInstructions(0, smali)
     }
 }
