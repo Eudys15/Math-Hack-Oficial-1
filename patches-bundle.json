@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-01T17:59:50",
-  "description": "## [1.4.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.3.0...v1.4.0) (2026-12-01)\n\n### ✨ New Features\n\n* Lee el AndroidManifest para inyectar en la MainActivity real (Universal total) ([03e62d7](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/03e62d76e42adededbf0075c35406c05c61538bf))\n\n### 🐛 Bug Fixes\n\n* Añade default = false al resourcePatch Read Manifest ([27ff486](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/27ff48609b139aa309352aa23bc75168c206c15d))\n* Corrige acceso a AndroidManifest y errores de compilación en Kotlin ([c38cba5](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/c38cba52e9744701e7ec7f8713eaa3a411abb95c))",
-  "download_url": "https://github.com/Eudys15/Math-Hack-Oficial-1/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-01T18:17:43",
+  "description": "## [1.5.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.4.0...v1.5.0) (2026-12-01)\n\n### ✨ New Features\n\n* Buscadores agresivos inmunes a ofuscacion para apps como InShot ([bc9df60](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/bc9df602d6c4536ece3c726596c8fcb1d74b7bdd))\n* Parche final a prueba de ofuscacion y visualizacion limpia ([49a11f7](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/49a11f70375bb9cae7e889765a1c1a4bb9f7b16c))\n\n### 🐛 Bug Fixes\n\n* Corrige errores de compilacion de Kotlin (Triple y use=false) ([aac25aa](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/aac25aa883eb8f6bb534fdcf20bc14c0e7817f29))",
+  "download_url": "https://github.com/Eudys15/Math-Hack-Oficial-1/releases/download/v1.5.0/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.5.0"
 }
