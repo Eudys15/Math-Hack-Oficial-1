@@ -12,7 +12,8 @@ val mainActivityName = mutableListOf<String>()
 // Parche 1: Leer el AndroidManifest.xml para encontrar la MainActivity
 val manifestReaderPatch = resourcePatch(
     name = "Read Manifest",
-    description = "Extrae la actividad principal del manifiesto"
+    description = "Extrae la actividad principal del manifiesto",
+    default = false // <-- AÑADIDO AQUÍ PARA CUMPLIR CON MORPHE
 ) {
     execute {
         try {
