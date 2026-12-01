@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.2.0...v1.3.0) (2026-12-01)
+
+### ✨ New Features
+
+* Hace el parche 100% universal y robusto (multiples puntos de inyeccion y delay de UI) ([afde27d](https://github.com/Eudys15/Math-Hack-Oficial-1/commit/afde27d03eab65b517d8e7a3125742e2b9093248))
+
 ## [1.2.0](https://github.com/Eudys15/Math-Hack-Oficial-1/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 ### ✨ New Features
