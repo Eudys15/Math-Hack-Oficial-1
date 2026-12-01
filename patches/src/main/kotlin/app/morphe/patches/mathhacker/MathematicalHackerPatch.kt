@@ -7,9 +7,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 
 val mainActivityName = mutableListOf<String>()
 
+// Parche secundario para leer el manifiesto
 val manifestReaderPatch = resourcePatch(
     name = "Read Manifest",
-    description = "Extrae la actividad principal del manifiesto",
+    description = "Extrae la actividad principal",
     default = false
 ) {
     execute {
@@ -30,6 +31,7 @@ val manifestReaderPatch = resourcePatch(
     }
 }
 
+// Parche principal
 val mathematicalHackerPatch = bytecodePatch(
     name = "Math Hacker Popup Universal",
     description = "Inyecta un popup con múltiples métodos de búsqueda.",
@@ -41,39 +43,32 @@ val mathematicalHackerPatch = bytecodePatch(
     execute {
         var injected = false
 
-        // 1. Intentar en la MainActivity exacta que dice el Manifiesto
+        // 1. Intentar en la MainActivity del Manifiesto
         if (mainActivityName.isNotEmpty()) {
             val activityName = mainActivityName.first()
             val smaliName = "L" + activityName.replace('.', '/') + ";"
             try {
-                val fp = Fingerprint(
-                    returnType = "V",
-                    name = "onCreate",
-                    parameters = listOf("Landroid/os/Bundle;"),
-                    definingClass = smaliName
-                )
+                val fp = Fingerprint(returnType = "V", name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), definingClass = smaliName)
                 val match = fp.matchOrNull()
                 if (match != null) {
-                    match.method.addInstructions(0, "invoke-static { p0 }, Lapp/morphe/extension/mathhacker/MathHackerPopup;->showPopup(Landroid/content/Context;)V")
+                    match.method.addInstructions(0, "invoke-static { p0 }, Lapp/morphe/extension/mathhacker/MathHackerPopup;->init(Landroid/content/Context;)V")
                     injected = true
                 }
             } catch (e: Exception) {}
         }
 
-        // 2. Buscadores agresivos SIN restricciones de acceso (public/private/protected)
+        // 2. Fallbacks agresivos
         if (!injected) {
-            val aggressiveFallbacks = listOf(
+            val fallbacks = listOf(
                 Triple(Fingerprint(returnType = "V", name = "attachBaseContext", parameters = listOf("Landroid/content/Context;")), "p1", "init"),
                 Triple(Fingerprint(returnType = "V", name = "onCreate"), "p0", "init"),
-                Triple(Fingerprint(returnType = "V", name = "onCreate", parameters = listOf("Landroid/os/Bundle;")), "p0", "showPopup"),
-                Triple(Fingerprint(returnType = "V", name = "onPostCreate", parameters = listOf("Landroid/os/Bundle;")), "p0", "showPopup")
+                Triple(Fingerprint(returnType = "V", name = "onCreate", parameters = listOf("Landroid/os/Bundle;")), "p0", "init")
             )
-
-            for ((fp, reg, methodToCall) in aggressiveFallbacks) {
+            for ((fp, reg, method) in fallbacks) {
                 try {
                     val match = fp.matchOrNull()
                     if (match != null) {
-                        match.method.addInstructions(0, "invoke-static { $reg }, Lapp/morphe/extension/mathhacker/MathHackerPopup;->$methodToCall(Landroid/content/Context;)V")
+                        match.method.addInstructions(0, "invoke-static { $reg }, Lapp/morphe/extension/mathhacker/MathHackerPopup;->$method(Landroid/content/Context;)V")
                         injected = true
                         break
                     }
@@ -81,8 +76,6 @@ val mathematicalHackerPatch = bytecodePatch(
             }
         }
 
-        if (!injected) {
-            throw Exception("No se encontró ningún punto de inyección. InShot podría usar un motor nativo (Flutter/React Native/Unity) inaccesible.")
-        }
+        if (!injected) throw Exception("No se encontró punto de inyección.")
     }
 }
