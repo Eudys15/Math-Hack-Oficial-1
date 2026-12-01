@@ -5,7 +5,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
-import java.io.File
 
 // Variable global para guardar el nombre de la actividad principal
 val mainActivityName = mutableListOf<String>()
@@ -17,7 +16,8 @@ val manifestReaderPatch = resourcePatch(
 ) {
     execute {
         try {
-            val manifestFile = File(context.getFile("AndroidManifest.xml").path)
+            // get() devuelve el archivo ya decodificado (XML en texto plano)
+            val manifestFile = get("AndroidManifest.xml")
             val content = manifestFile.readText()
             
             // Regex para buscar la activity con MAIN y LAUNCHER
@@ -62,7 +62,7 @@ val mathematicalHackerPatch = bytecodePatch(
                     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED),
                     name = "onCreate",
                     parameters = listOf("Landroid/os/Bundle;"),
-                    custom = { _, classDef -> classDef.type == smaliName }
+                    definingClass = smaliName // Usamos definingClass en lugar de custom
                 )
                 
                 val match = fingerprint.matchOrNull()
@@ -78,20 +78,21 @@ val mathematicalHackerPatch = bytecodePatch(
             } catch (e: Exception) {}
         }
 
-        // Estrategia 2: Si falla, usar los buscadores clásicos (Application, Activity, Flutter, React Native)
+        // Estrategia 2: Si falla, usar los buscadores clásicos (Application, Activity, etc.)
         if (!injected) {
+            // Lista de pares (Fingerprint, registro del contexto) sin acceder a .name
             val fallbacks = listOf(
-                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", custom = { _, c -> c.superclass?.contains("Application;") == true }),
-                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), custom = { _, c -> c.superclass?.contains("Activity;") == true }),
-                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), custom = { _, c -> c.superclass?.contains("FlutterActivity;") == true }),
-                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), custom = { _, c -> c.superclass?.contains("ReactActivity;") == true })
+                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", custom = { _, c -> c.superclass?.contains("Application;") == true }) to "p0",
+                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), custom = { _, c -> c.superclass?.contains("Activity;") == true }) to "p0",
+                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "attachBaseContext", parameters = listOf("Landroid/content/Context;"), custom = { _, c -> c.superclass?.contains("Application;") == true }) to "p1",
+                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), custom = { _, c -> c.superclass?.contains("FlutterActivity;") == true }) to "p0",
+                Fingerprint(returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.PROTECTED), name = "onCreate", parameters = listOf("Landroid/os/Bundle;"), custom = { _, c -> c.superclass?.contains("ReactActivity;") == true }) to "p0"
             )
 
-            for (fp in fallbacks) {
+            for ((fp, reg) in fallbacks) {
                 try {
                     val match = fp.matchOrNull()
                     if (match != null) {
-                        val reg = if (fp.name == "attachBaseContext") "p1" else "p0"
                         match.method.addInstructions(
                             0,
                             """
