@@ -56,9 +56,7 @@ public class MathHackerPopup {
             if (context instanceof Application) {
                 Application app = (Application) context;
                 app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-                    @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
-                        currentActivity = new WeakReference<>(activity);
-                    }
+                    @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
                     @Override public void onActivityStarted(Activity activity) {}
                     @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
                     @Override public void onActivityPaused(Activity activity) {}
@@ -67,26 +65,29 @@ public class MathHackerPopup {
                     @Override public void onActivityResumed(Activity activity) {
                         currentActivity = new WeakReference<>(activity);
                         if (!popupMostrado) {
-                            popupMostrado = true;
-                            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                            // Usamos el DecorView para esperar a que la pantalla se dibuje por completo antes de lanzar el popup
+                            activity.getWindow().getDecorView().post(new Runnable() {
                                 @Override
                                 public void run() {
-                                    showPopup(activity);
+                                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            showPopup(activity);
+                                        }
+                                    }, 1000); // 1 segundo después de que la pantalla esté dibujada
                                 }
-                            }, 1500);
+                            });
                         }
                     }
                 });
-            } else {
-                if (!popupMostrado) {
-                    popupMostrado = true;
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            showPopup(context);
-                        }
-                    }, 1500);
-                }
+            } else if (!popupMostrado) {
+                 // Si se inyectó directamente en una Activity
+                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                     @Override
+                     public void run() {
+                         showPopup(context);
+                     }
+                 }, 1000);
             }
         } catch (Throwable t) {
             Log.e("MathHackerMod", "Error en init: " + t.getMessage());
@@ -94,29 +95,31 @@ public class MathHackerPopup {
     }
 
     public static void showPopup(final Context context) {
-        if (context == null) return;
+        if (context == null || popupMostrado) return;
 
-        new Handler(Looper.getMainLooper()).post(new Runnable() {
+        Activity activity = null;
+        if (context instanceof Activity) {
+            activity = (Activity) context;
+        } else if (currentActivity.get() != null) {
+            activity = currentActivity.get();
+        }
+
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+
+        final Activity finalActivity = activity;
+
+        finalActivity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    SharedPreferences prefs = context.getSharedPreferences("math_hacker_prefs", Context.MODE_PRIVATE);
+                    SharedPreferences prefs = finalActivity.getSharedPreferences("math_hacker_prefs", Context.MODE_PRIVATE);
                     if (!prefs.getBoolean("show_popup", true)) return;
 
-                    Activity activity = null;
-                    if (context instanceof Activity) {
-                        activity = (Activity) context;
-                    } else if (currentActivity.get() != null) {
-                        activity = currentActivity.get();
-                    }
-
-                    if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-
-                    WebView webView = new WebView(activity);
+                    WebView webView = new WebView(finalActivity);
                     webView.getSettings().setJavaScriptEnabled(true);
                     webView.setBackgroundColor(Color.TRANSPARENT);
 
-                    AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+                    AlertDialog.Builder builder = new AlertDialog.Builder(finalActivity);
                     builder.setView(webView);
                     final AlertDialog dialog = builder.create();
                     
@@ -124,12 +127,17 @@ public class MathHackerPopup {
                         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
                     }
 
-                    webView.addJavascriptInterface(new WebAppInterface(activity, dialog), "Android");
+                    webView.addJavascriptInterface(new WebAppInterface(finalActivity, dialog), "Android");
                     webView.loadDataWithBaseURL(null, HTML_POPUP, "text/html", "UTF-8", null);
 
                     dialog.show();
+                    
+                    // Marcamos como mostrado SOLO si el diálogo logró abrirse con éxito
+                    popupMostrado = true; 
+                    
                 } catch (Throwable t) {
                     Log.e("MathHackerMod", "Error mostrando popup: " + t.getMessage());
+                    // Si falló, no marcamos popupMostrado = true, así que lo intentará de nuevo en la próxima pantalla
                 }
             }
         });
